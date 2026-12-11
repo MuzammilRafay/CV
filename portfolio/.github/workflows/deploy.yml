@@ -1,0 +1,59 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Optional repository variables (Settings > Secrets and variables > Actions > Variables):
+      #   CUSTOM_DOMAIN  e.g. www.example.com  -> served from "/" and a CNAME file is emitted
+      CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Resolve base path and site URL
+        run: |
+          if [ -n "$CUSTOM_DOMAIN" ]; then
+            echo "BASE=/" >> "$GITHUB_ENV"
+            echo "SITE_URL=https://$CUSTOM_DOMAIN" >> "$GITHUB_ENV"
+          else
+            OWNER="${GITHUB_REPOSITORY_OWNER}"; REPO="${GITHUB_REPOSITORY#*/}"
+            if [ "$REPO" = "${OWNER}.github.io" ]; then BASE="/"; else BASE="/${REPO}/"; fi
+            echo "BASE=$BASE" >> "$GITHUB_ENV"
+            echo "SITE_URL=https://${OWNER}.github.io" >> "$GITHUB_ENV"
+          fi
+      - run: npm run build
+      - name: Install Chromium for PDF generation
+        run: npx playwright install --with-deps chromium
+      - name: Generate resume PDF from /resume/
+        run: npm run pdf
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
