@@ -9,7 +9,7 @@ for (const u of ['/portfolio-test/', '/portfolio-test/resume/', '/portfolio-test
 await p.goto('http://127.0.0.1:4395/portfolio-test/resume/', { waitUntil: 'networkidle' })
 console.log('resume h1:', await p.textContent('h1'), '| canonical:', await p.getAttribute('link[rel=canonical]', 'href'))
 await p.goto('http://127.0.0.1:4395/portfolio-test/', { waitUntil: 'networkidle' })
-console.log('resume link:', await p.getAttribute('a:has-text("View Resume")', 'href'), '| pdf link:', await p.getAttribute('a:has-text("Download CV")', 'href'))
+console.log('resume link:', await p.getAttribute('header a:has-text("Resume")', 'href'), '| pdf link:', await p.getAttribute('a:has-text("Download CV")', 'href'))
 console.log('canonical:', await p.getAttribute('link[rel=canonical]', 'href'), '| og:image:', await p.getAttribute('meta[property="og:image"]', 'content'))
 // keyboard: tab reaches skip link first
 await p.keyboard.press('Tab'); console.log('first tab focus:', await p.evaluate(() => document.activeElement?.textContent))

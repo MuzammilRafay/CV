@@ -1,0 +1,67 @@
+name: Deploy portfolio to GitHub Pages
+
+# The site lives in ./portfolio. GitHub only reads workflows from the repository root,
+# so this file must stay here (a workflow under portfolio/.github/ is never executed).
+on:
+  push:
+    branches: [main]
+    paths: ['portfolio/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portfolio
+    env:
+      # Optional repository variable CUSTOM_DOMAIN (e.g. www.example.com) switches the site to "/" and emits a CNAME.
+      CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portfolio/package-lock.json
+      - run: npm ci
+      - name: Resolve base path and site URL
+        run: |
+          OWNER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          if [ -n "$CUSTOM_DOMAIN" ]; then
+            echo "BASE=/" >> "$GITHUB_ENV"; echo "SITE_URL=https://$CUSTOM_DOMAIN" >> "$GITHUB_ENV"
+          else
+            REPO_LC="$(echo "$REPO" | tr '[:upper:]' '[:lower:]')"
+            if [ "$REPO_LC" = "${OWNER}.github.io" ]; then BASE="/"; else BASE="/${REPO}/"; fi
+            echo "BASE=$BASE" >> "$GITHUB_ENV"; echo "SITE_URL=https://${OWNER}.github.io" >> "$GITHUB_ENV"
+          fi
+      - run: npm run build
+      - name: Install Chromium for PDF generation
+        run: npx playwright install --with-deps chromium
+      - name: Generate resume PDF from /resume/
+        run: npm run pdf
+      - name: Fail if expected files are missing
+        run: test -f dist/index.html && test -f dist/resume/index.html && test -f dist/Muhammad_Muzammil_CV.pdf
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: portfolio/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

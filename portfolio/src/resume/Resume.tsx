@@ -6,25 +6,27 @@ const Heading = ({ children }: { children: string }) => <h2 className="rs-h">{ch
 export function Resume() {
   return (
     <>
-      <div className="rs-toolbar">
+      <nav className="rs-toolbar" aria-label="Resume actions">
         <a href={import.meta.env.BASE_URL}><ArrowLeft size={15} aria-hidden /> Portfolio</a>
         <span>
           <button type="button" onClick={() => window.print()}><Printer size={15} aria-hidden /> Print</button>
           <a href={pdfUrl} download className="rs-primary"><Download size={15} aria-hidden /> Download PDF</a>
         </span>
-      </div>
+      </nav>
 
       <main className="rs-page" id="resume">
         <header className="rs-head">
-          <h1>{p.name}</h1>
-          <p className="rs-headline">{p.headline}</p>
-          <p className="rs-contact rs-loc">{p.location} | {p.availability}</p>
-          <p className="rs-contact">
-            <a href={p.phone.href}>{p.phone.display}</a>
+          <div>
+            <h1>{p.name}</h1>
+            <p className="rs-headline">{p.headline}</p>
+          </div>
+          <address className="rs-contact">
+            <span>{p.location} | {p.availability}</span>
             <a href={`mailto:${p.email}`}>{p.email}</a>
+            {p.privacy.phoneOnResume && <a href={p.phone.href}>{p.phone.display}</a>}
             <a href={p.linkedin.href}>{p.linkedin.label}</a>
             {p.github && <a href={p.github.href}>{p.github.label}</a>}
-          </p>
+          </address>
         </header>
 
         <section><Heading>Professional Summary</Heading><p>{p.summary}</p></section>
@@ -69,10 +71,12 @@ export function Resume() {
           ))}
         </section>
 
-        <section className="rs-entry">
+        <section className="rs-entry rs-edu">
           <Heading>Education &amp; Languages</Heading>
-          {p.education.map((e) => <p key={e.degree}><strong>{e.degree}</strong> | {e.school}{e.period ? ` | ${e.period}` : ''}</p>)}
-          <p><strong>Languages:</strong> {p.languages.join(', ')}</p>
+          <div>
+            {p.education.map((e) => <p key={e.degree}><strong>{e.degree}</strong><br />{e.school}{e.period ? ` | ${e.period}` : ''}</p>)}
+            <p><strong>Languages</strong><br />{p.languages.join(', ')}</p>
+          </div>
         </section>
       </main>
     </>
